@@ -1,19 +1,26 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 05 - Policy search (Databricks Vector Search)
 # MAGIC Loads the policy documents into a Delta table, then builds a Delta Sync vector index with a managed embedding model.
 # MAGIC Free Edition allows one endpoint with one unit, so this notebook creates the endpoint only if it is missing.
 
 # COMMAND ----------
+
 # MAGIC %pip install databricks-vectorsearch --quiet
 # MAGIC dbutils.library.restartPython()
 
 # COMMAND ----------
+
 import os, sys, time
 sys.path.append(os.path.abspath("../src"))
 from aegis_lakehouse import config as C
 
 # COMMAND ----------
+
 # Load policy markdown files into a Delta table (CDF is required for Delta Sync indexes).
 policy_dir = os.path.abspath("../data/policies")
 rows = []
@@ -27,6 +34,7 @@ spark.sql(f"ALTER TABLE {C.POLICY_TABLE} SET TBLPROPERTIES (delta.enableChangeDa
 print("policy docs:", df.count())
 
 # COMMAND ----------
+
 from databricks.vector_search.client import VectorSearchClient
 
 vsc = VectorSearchClient()
@@ -43,6 +51,7 @@ for _ in range(60):
     time.sleep(30)
 
 # COMMAND ----------
+
 try:
     index = vsc.get_index(endpoint_name=C.VS_ENDPOINT, index_name=C.POLICY_INDEX)
 except Exception:
@@ -57,6 +66,7 @@ except Exception:
     )
 
 # COMMAND ----------
+
 # Wait until the first sync finishes, then test retrieval.
 for _ in range(60):
     if index.describe().get("status", {}).get("ready"):

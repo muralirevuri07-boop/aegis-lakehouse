@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 06 - Governance analyst agent + MLflow evaluation
 # MAGIC An agent that answers questions about agent behaviour. It uses two tools:
@@ -8,10 +12,12 @@
 # MAGIC Every call is traced with MLflow. A small evaluation set with ground truth computed from the data is scored and logged.
 
 # COMMAND ----------
+
 # MAGIC %pip install databricks-vectorsearch --quiet
 # MAGIC dbutils.library.restartPython()
 
 # COMMAND ----------
+
 import os, sys, time, json
 sys.path.append(os.path.abspath("../src"))
 import mlflow
@@ -26,6 +32,7 @@ llm = get_deploy_client("databricks")
 index = VectorSearchClient().get_index(endpoint_name=C.VS_ENDPOINT, index_name=C.POLICY_INDEX)
 
 # COMMAND ----------
+
 @mlflow.trace(span_type="TOOL", name="sql_facts")
 def sql_facts() -> str:
     """Compact facts from the gold layer that the LLM must ground its answer in."""
@@ -59,6 +66,7 @@ def answer(question: str) -> str:
     return out["choices"][0]["message"]["content"]
 
 # COMMAND ----------
+
 # Ground truth is computed from the data, so the eval cannot drift from reality.
 agents = spark.sql(f"SELECT agent_id, SUM(blocked) b, SUM(reviewed) r, ROUND(AVG(avg_risk),1) a FROM {C.GOLD_DAILY} GROUP BY agent_id").toPandas()
 top_blocked = agents.sort_values("b", ascending=False).iloc[0]
@@ -76,6 +84,7 @@ EVAL = [
 ]
 
 # COMMAND ----------
+
 passed, rows = 0, []
 with mlflow.start_run(run_name="governance_analyst_eval") as run:
     mlflow.log_params({"chat_endpoint": C.CHAT_ENDPOINT, "embedding_endpoint": C.EMBEDDING_ENDPOINT, "cases": len(EVAL)})
